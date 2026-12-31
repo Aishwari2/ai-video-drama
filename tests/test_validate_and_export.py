@@ -217,5 +217,38 @@ class SceneIdValidationTest(unittest.TestCase):
                 self.assertIn("scene_id", out.getvalue())
                 self.assertEqual(md_path.read_text(encoding="utf-8"), original_md)
 
+    def test_continuity_comparison_preserves_raw_scene_id_semantics(self):
+        def check_transition(first_scene, second_scene):
+            followup = (
+                "For the target video, at 0.00 seconds into the target video, <Picture 1> "
+                "(from [Shot 1]) is fully referenced.\n" + make_prompt()
+            )
+            project = make_project(make_prompt(), followup)
+            project["shots"][0]["scene_id"] = first_scene
+            project["shots"][1]["scene_id"] = second_scene
+            project["shots"][1]["use_prev_last_frame"] = True
+            return validate_and_export.validate_project(project)
+
+        # 1 -> "1" are different values in Python and should still warn
+        errors, warnings, rows = check_transition(1, "1")
+        self.assertEqual(errors, [])
+        self.assertTrue(any("1" in w for w in warnings), warnings)
+        self.assertEqual(rows[0]["scene"], "1")
+        self.assertEqual(rows[1]["scene"], "1")
+
+        # 1 -> 1.0 are equal in Python and should NOT warn
+        errors, warnings, rows = check_transition(1, 1.0)
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
+        self.assertEqual(rows[0]["scene"], "1")
+        self.assertEqual(rows[1]["scene"], "1.0")
+
+        # 0 is falsy in the existing continuity check and should NOT warn
+        errors, warnings, rows = check_transition(0, "scene_2")
+        self.assertEqual(errors, [])
+        self.assertEqual(warnings, [])
+        self.assertEqual(rows[0]["scene"], "0")
+        self.assertEqual(rows[1]["scene"], "scene_2")
+
 if __name__ == "__main__":
     unittest.main()

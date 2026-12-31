@@ -85,7 +85,7 @@ def validate_project(data: dict) -> tuple[list[str], list[str], list[dict]]:
             )
             scene_id = ""
         else:
-            scene_id = str(raw_scene_id)
+            scene_id = raw_scene_id
         frames = shot.get("video_frames", default_frames)
         dur_sec = frames / fps
 
@@ -143,7 +143,7 @@ def validate_project(data: dict) -> tuple[list[str], list[str], list[dict]]:
             "id": sid,
             "ep": shot.get("episode"),
             "title": shot.get("title", ""),
-            "scene": scene_id,
+            "scene": str(scene_id),
             "mode": "I2VA(尾帧)" if use_prev else ("I2VA(首图)" if init_img else "T2VA(新场)"),
             "dur": dur_sec,
             "cjk": total_cjk,
