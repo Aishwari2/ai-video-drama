@@ -76,7 +76,16 @@ def validate_project(data: dict) -> tuple[list[str], list[str], list[dict]]:
         use_prev = raw_use_prev
         init_img = shot.get("init_image")
         prompt = shot.get("prompt", "")
-        scene_id = shot.get("scene_id", "")
+        raw_scene_id = shot.get("scene_id", "")
+        if "scene_id" not in shot:
+            scene_id = ""
+        elif not isinstance(raw_scene_id, (str, int, float)) or isinstance(raw_scene_id, bool):
+            errors.append(
+                f"[{sid}] scene_id 必须是字符串或数字，当前为 {raw_scene_id!r}"
+            )
+            scene_id = ""
+        else:
+            scene_id = str(raw_scene_id)
         frames = shot.get("video_frames", default_frames)
         dur_sec = frames / fps
 
